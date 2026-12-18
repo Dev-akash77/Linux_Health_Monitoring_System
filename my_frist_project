@@ -1,0 +1,48 @@
+#!/bin/bash
+# system helth monitoring system
+ 
+# veriable declearation
+
+log_file="/c/Users/akash/Desktop/linux-practish/health_report.log"
+disk_limit=80
+ram_limit=80
+service_name="nginx"
+
+# current date
+date=$(date "+%Y-%m-%d %H:%M:%S")
+
+# function for log 
+write_log(){
+echo "[$date] $1" >> "$log_file"
+}
+
+# cpu load check
+cpu_load=$(awk '{print $1}' /proc/loadavg)
+write_log "cpu load (1 min) : $cpu_load"
+
+# ram usage check
+ram_check=$(free | awk '/Mem:/ {printf("%.0f", ($3/$2)*100)}')
+write_log "ram usage : $ram_check"
+
+if [ "$ram_check" -ge "$ram_limit" ];
+then
+	write_log "alert: ram usage are high avobe ${ram_limit}%"
+fi
+# disk space check
+disk_use=$(df / | awk 'NR==2 {gsub("%",""); print $5}')
+write_log "disk space : $disk_use"
+
+if [ "$disk_use" -ge "$disk_limit" ];
+then
+        write_log "alert: disk usage are high ${disk_use}%"
+fi
+
+# check nginx service
+if systemctl is-active --quiet "$service_name" 2>/dev/null;
+then
+	write_log "service ($service_name) active"
+else
+	write_log "service ($service_name) inactive"
+fi
+write_log "----Health Check Compleate----"
+echo "" >> "$log_file"
